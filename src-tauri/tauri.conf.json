@@ -52,13 +52,5 @@
     "windows": {
       "nsis": { "installMode": "currentUser" }
     }
-  },
-  "plugins": {
-    "updater": {
-      "active": false,
-      "endpoints": [
-        "https://homelab-vps.taild1c05c.ts.net/updates/{{target}}/{{arch}}/{{current_version}}"
-      ]
-    }
   }
 }
