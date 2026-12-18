@@ -115,10 +115,8 @@ impl SetupRegistry {
 
     /// Look up a step by id.
     pub fn get_mut(&mut self, id: &str) -> Option<&mut (dyn SetupStep + '_)> {
-        self.steps
-            .iter_mut()
-            .find(|step| step.id() == id)
-            .map(|step| step.as_mut())
+        let step = self.steps.iter_mut().find(|step| step.id() == id)?;
+        Some(step.as_mut())
     }
 
     /// The next available step after `current`, so the shell can advance without
@@ -228,7 +226,10 @@ mod tests {
         let registry = registry();
         let ctx = SetupCtx::default();
         assert_eq!(registry.next_after(&ctx, None), Some("welcome"));
-        assert_eq!(registry.next_after(&ctx, Some("welcome")), Some("appearance"));
+        assert_eq!(
+            registry.next_after(&ctx, Some("welcome")),
+            Some("appearance")
+        );
         assert_eq!(registry.next_after(&ctx, Some("appearance")), None);
     }
 

@@ -40,6 +40,8 @@ single image is scraped.
   executables.
 - Emulated titles across console systems, launched through RetroArch,
   EmuDeck / RetroDECK, or standalone emulators.
+- Read-only sync with a user-configured self-hosted RomM server for platforms,
+  titles, metadata and cover art (ADR-0009).
 - Linux compatibility layers: Wine, Proton, GE-Proton, UMU-Launcher.
 - Accurate playtime via real process-tree supervision.
 - Offline-first artwork and metadata.
@@ -47,7 +49,10 @@ single image is scraped.
 **Out of scope (v1)**
 
 - macOS.
-- Bundling, downloading, or linking ROMs, BIOS/firmware files, or product keys.
+- Bundling, redistributing, or linking ROMs, BIOS/firmware files, or product
+  keys. Vitrine never fetches these on its own or from third parties; the only
+  permitted remote source is the user's own configured RomM server for
+  catalogue metadata/artwork (ADR-0009).
 - App stores or proprietary redistribution.
 - Save-state / save-file synchronisation beyond playtime accounting.
 - Steam Deck Gaming Mode (Desktop Mode only until M3 is stable).
@@ -72,6 +77,7 @@ posture at once.
 | [0006](adr/0006-appimage-and-native-packages.md) | AppImage + deb/rpm, no Flatpak | high |
 | [0007](adr/0007-gamepad-shelf-mouse-chrome.md) | Gamepad-first shelf, mouse-first chrome | low |
 | [0008](adr/0008-setup-step-registry.md) | First-run setup is a backend-owned step registry | low |
+| [0009](adr/0009-romm-read-only-provider.md) | RomM is a read-only remote library provider, not a ROM source | low |
 
 **Non-goals that follow from these:** no `tauri-plugin-shell` (all spawning is
 Rust-side through the launch-plan layer), no API keys in SQLite (OS keychain
@@ -188,6 +194,9 @@ docs/
   and `crates/core/src/launch/identify/`. Everything else is platform-neutral.
 - `crates/core` must not depend on `tauri`, so `cargo test -p vitrine-core` runs
   on a machine with no GUI toolkit installed.
+- `crates/core/src/romm` owns the RomM API client, mapping, config validation
+  and (behind `db`) the SQLite/keychain-backed service. `src-tauri` only exposes
+  thin commands; `src/features/romm` is the settings panel and hook.
 - Commands contain no branching logic. If a command body has an `if`, it belongs
   in `service/`.
 
@@ -486,6 +495,24 @@ below that it is a new entry. Approval is always explicit.
 and Heroic's config, debounced 2 s, emitting `discovery-changed` and raising a
 toast. Never a silent mutation.
 
+### RomM remote library (ADR-0009)
+
+A self-hosted RomM server can be attached as a **read-only remote library
+provider**. Connection settings live in `settings`; the Client API Token lives
+only in the OS keychain. The client reads `GET /api/heartbeat`,
+`GET /api/platforms` and paginated `GET /api/roms` with
+`Authorization: Bearer <token>`, maps platforms onto seeded `systems` ids and
+turns each ROM into a shelf case with metadata and a cover URL from
+`/assets/romm/resources/…`. Titles appear in the same shelf as local sources;
+selecting one offers **Open in RomM** (`<server>/rom/<id>`).
+
+Snapshots are cached in `settings` (`romm.library_cache`) so the shelf stays
+legible offline; failed refreshes keep the cache and mark it stale. Errors
+distinguish offline/timeout, 401, 403/scope, setup wizard, invalid config and
+server failures. This provider never calls ROM-content download endpoints or
+bundles/fetches ROMs or firmware itself; an explicit download-to-library
+milestone is separate and opt-in (ADR-0009, [docs/romm.md](romm.md)).
+
 ---
 
 ## 8. Metadata and artwork
@@ -677,8 +704,11 @@ Each is independently shippable and demoable.
 | **M4** | Discovery: Steam → Epic → Lutris/GOG → emulators → ROMs; wizard gains `detect` | 2 wk | 100+ Steam games in <2 s, zero duplicates; a RetroDECK tree imports with correct systems and collapsed multi-disc sets |
 | **M5** | Runners: Proton/UMU, wrappers, emulator cores, per-system argv templates, per-system config UI | 2 wk | A manual Windows `.exe` runs via UMU with a fresh prefix; PS2 and Switch launch through their cores |
 | **M6** | Artwork pipeline, box/spine/label, manual override, diagnostics bundle, Sentry behind a flag | 2 wk | 100 Steam games fully dressed with no API key; spine art synthesised for every system |
+| **RomM-1** | Read-only RomM provider: keychain Client API Token, URL config, platform/ROM metadata sync, local snapshot cache, shelf integration, Open in RomM | 2 d | Live and cached RomM libraries render beside local cases; offline/401/403/error states tested; no ROM transfer endpoints called |
 
-**≈ 12.5 weeks** for one focused developer.
+**≈ 12.5 weeks** for one focused developer. **RomM-1** is an additive slice
+delivered ahead of the main milestone order; ROM download/launch from RomM and
+save sync are later, opt-in milestones (ADR-0009).
 
 ### The fixture that makes M3 trustworthy
 

@@ -111,7 +111,11 @@ impl Game {
         match (&self.source_app_id, &self.executable_path) {
             (Some(app_id), _) => format!("{}:{}", self.source.as_str(), app_id),
             (None, Some(path)) => {
-                format!("{}:{}", self.source.as_str(), path.to_string_lossy().to_lowercase())
+                format!(
+                    "{}:{}",
+                    self.source.as_str(),
+                    path.to_string_lossy().to_lowercase()
+                )
             }
             (None, None) => format!("{}:{}", self.source.as_str(), self.id),
         }

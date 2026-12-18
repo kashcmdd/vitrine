@@ -9,6 +9,7 @@
 //!
 //! * [`domain`] — pure types. No I/O, no `cfg`, no SQL.
 //! * [`launch`] — plan resolution, wrappers, and (from M3) process trackers.
+//! * [`romm`] — read-only remote library provider for a self-hosted RomM server.
 //! * [`setup`] — the first-run step registry (ADR-0008).
 //! * `db` — pool setup and repositories, behind the `db` feature.
 //!
@@ -19,6 +20,7 @@
 pub mod domain;
 pub mod error;
 pub mod launch;
+pub mod romm;
 pub mod setup;
 
 #[cfg(feature = "db")]

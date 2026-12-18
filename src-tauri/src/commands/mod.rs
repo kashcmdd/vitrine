@@ -6,6 +6,10 @@
 //!   * Every command returns `Result<T, String>`, because Tauri serialises
 //!     errors, not `thiserror` types.
 
+mod romm;
+
+pub use romm::*;
+
 use serde::Serialize;
 use vitrine_core::{HostFacts, HostOs};
 

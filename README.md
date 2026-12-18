@@ -15,6 +15,9 @@ spines, and you pull one out to see its face.
 
 - **Library** — Steam, Epic, GOG, Lutris, Heroic, and hand-picked executables,
   alongside emulated titles for consoles.
+- **RomM remote library** — read-only sync with your own self-hosted RomM
+  server: platforms, titles, metadata and cover art on the same shelf, with an
+  Open in RomM path (ADR-0009).
 - **Honest playtime** — the launcher tracks the whole process tree, so
   bootstrappers, `wineserver`, and emulator front-ends don't break the clock.
 - **Linux compatibility** — Wine, Proton, GE-Proton and UMU-Launcher, with
@@ -26,14 +29,17 @@ spines, and you pull one out to see its face.
 
 ## What it will not do
 
-It does not include, download, or link to games, ROMs, BIOS/firmware files, or
-product keys. You supply what you already own. Emulated systems require firmware
-you must dump from your own hardware.
+It does not include, download, bundle, or link to games, ROMs, BIOS/firmware
+files, or product keys. You supply what you already own. The RomM integration is
+a read-only catalogue view of your own server; it never downloads ROMs or
+firmware. Emulated systems require firmware you must dump from your own
+hardware.
 
 ## Documentation
 
 - [Technical blueprint](docs/blueprint.md) — architecture, schema, milestones.
 - [Decision records](docs/adr/) — why each load-bearing choice was made.
+- [RomM integration](docs/romm.md) — setup, API surface, storage and offline behaviour.
 
 ## Development
 

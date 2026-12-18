@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { CaseSlot, ShelfScene } from '@/shelf/scene';
 import { caseMetrics } from '@/shelf/scene';
 
@@ -58,16 +58,23 @@ function caseStyle(slot: CaseSlot, frontHeight: number): React.CSSProperties {
 
 function Cover({ slot, frontHeight }: { slot: CaseSlot; frontHeight: number }) {
   const isSpine = slot.rotationY !== 0;
+  const front = slot.faces.front;
+  const [failed, setFailed] = useState(false);
 
-  if (slot.faces.front && !isSpine) {
+  useEffect(() => {
+    setFailed(false);
+  }, [front?.path]);
+
+  if (front && !isSpine && !failed) {
     return (
       <img
-        src={slot.faces.front.path}
+        src={front.path}
         alt=""
-        width={slot.faces.front.width}
-        height={slot.faces.front.height}
+        width={front.width}
+        height={front.height}
         loading="lazy"
         decoding="async"
+        onError={() => setFailed(true)}
         style={{ width: '100%', height: '100%', objectFit: 'cover' }}
       />
     );

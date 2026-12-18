@@ -47,10 +47,11 @@ impl Db {
     /// An in-memory database for tests. Migrations still run, so tests exercise
     /// the real schema rather than a hand-written approximation.
     pub async fn open_in_memory() -> Result<Self> {
-        let options = SqliteConnectOptions::new()
-            .shared_cache(true)
-            .filename(":memory:")
-            .foreign_keys(true);
+        // Parsing `sqlite::memory:` marks the connection as a shared-cache
+        // in-memory database with a unique name per call, so the writer and
+        // reader pools below see the same schema.
+        let options: SqliteConnectOptions = "sqlite::memory:".parse()?;
+        let options = options.foreign_keys(true);
 
         let write = SqlitePoolOptions::new()
             .max_connections(1)

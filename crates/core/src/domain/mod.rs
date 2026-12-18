@@ -16,4 +16,4 @@ pub use ids::{GameId, LaunchConfigId, PlayerId, RunnerId, SessionId, SystemId};
 pub use launch::{LaunchConfig, LaunchPlan, ProtonOptions, Target, Wrapper, WrapperChain};
 pub use runner::{Runner, RunnerKind};
 pub use session::{PlaySession, SessionStatus};
-pub use system::{System, MediaKind};
+pub use system::{MediaKind, System};

@@ -184,7 +184,7 @@ mod tests {
             SessionStatus::Orphaned,
         ] {
             assert!(status.counts_toward_playtime());
-            assert!(!status.is_terminal() == false);
+            assert!(status.is_terminal());
         }
         assert!(!SessionStatus::Running.counts_toward_playtime());
     }

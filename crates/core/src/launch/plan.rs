@@ -8,11 +8,9 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use crate::domain::{
-    Game, LaunchConfig, LaunchPlan, Runner, RunnerKind, Target, WrapperChain,
-};
+use crate::domain::{Game, LaunchConfig, LaunchPlan, Runner, RunnerKind, Target, WrapperChain};
 use crate::error::PlanError;
-use crate::{HostFacts, HostOs};
+use crate::HostFacts;
 
 /// The runner chosen for this launch, plus the argv template that applies when
 /// it is an emulator bound to this game's system.
@@ -209,11 +207,7 @@ fn resolve_argv(
         Target::Rom { file, .. } => {
             let binding = binding.ok_or(PlanError::RunnerCannotLaunchRom("none"))?;
             let rom = path_str(file);
-            let core = binding
-                .runner
-                .core_path
-                .as_ref()
-                .map(|core| path_str(core));
+            let core = binding.runner.core_path.as_ref().map(|core| path_str(core));
 
             let mut tokens = Vec::with_capacity(binding.args_template.len());
             for token in binding.args_template {
@@ -260,7 +254,7 @@ fn runner_program(
 ) -> Result<String, PlanError> {
     binding
         .and_then(|b| b.runner.executable_path.as_ref())
-        .map(path_str)
+        .map(|path| path_str(path))
         .ok_or(PlanError::RunnerHasNoExecutable(label))
 }
 
@@ -274,6 +268,7 @@ mod tests {
     use crate::domain::{
         GameId, LaunchConfigId, LaunchSource, ProtonOptions, RunnerId, SystemId, TargetPlatform,
     };
+    use crate::HostOs;
 
     fn linux_host() -> HostFacts {
         HostFacts {
@@ -366,7 +361,13 @@ mod tests {
 
     #[test]
     fn native_launch_is_just_the_executable() {
-        let plan = resolve(&game(TargetPlatform::Native), &config(), None, &windows_host()).unwrap();
+        let plan = resolve(
+            &game(TargetPlatform::Native),
+            &config(),
+            None,
+            &windows_host(),
+        )
+        .unwrap();
         assert_eq!(plan.argv, vec!["/games/Hades.exe", "--flag"]);
         assert_eq!(plan.program(), "/games/Hades.exe");
         assert_eq!(plan.cwd, Some(PathBuf::from("/games")));
@@ -377,13 +378,21 @@ mod tests {
     fn wine_inserts_the_wine_binary_before_the_exe() {
         let wine = runner("wine", RunnerKind::Wine, "/usr/bin/wine");
         let binding = RunnerBinding::emulator(&wine, &[]);
-        let plan = resolve(&game(TargetPlatform::Windows), &config(), Some(binding), &linux_host())
-            .unwrap();
+        let plan = resolve(
+            &game(TargetPlatform::Windows),
+            &config(),
+            Some(binding),
+            &linux_host(),
+        )
+        .unwrap();
         assert_eq!(
             plan.argv,
             vec!["/usr/bin/wine", "/games/Hades.exe", "--flag"]
         );
-        assert_eq!(plan.env.get("WINEPREFIX").map(String::as_str), Some("/prefixes/hades"));
+        assert_eq!(
+            plan.env.get("WINEPREFIX").map(String::as_str),
+            Some("/prefixes/hades")
+        );
         assert_eq!(plan.env.get("WINEARCH").map(String::as_str), Some("win64"));
     }
 
@@ -391,14 +400,25 @@ mod tests {
     fn umu_sets_game_id_and_proton_path() {
         let umu = runner("umu", RunnerKind::Umu, "/usr/bin/umu-run");
         let binding = RunnerBinding::emulator(&umu, &[]);
-        let plan = resolve(&game(TargetPlatform::Windows), &config(), Some(binding), &linux_host())
-            .unwrap();
+        let plan = resolve(
+            &game(TargetPlatform::Windows),
+            &config(),
+            Some(binding),
+            &linux_host(),
+        )
+        .unwrap();
         assert_eq!(
             plan.argv,
             vec!["/usr/bin/umu-run", "/games/Hades.exe", "--flag"]
         );
-        assert_eq!(plan.env.get("GAMEID").map(String::as_str), Some("umu-12345"));
-        assert_eq!(plan.env.get("PROTONPATH").map(String::as_str), Some("/usr/bin/umu-run"));
+        assert_eq!(
+            plan.env.get("GAMEID").map(String::as_str),
+            Some("umu-12345")
+        );
+        assert_eq!(
+            plan.env.get("PROTONPATH").map(String::as_str),
+            Some("/usr/bin/umu-run")
+        );
     }
 
     #[test]
@@ -406,11 +426,7 @@ mod tests {
         let mut retroarch = runner("ra", RunnerKind::Emulator, "/usr/bin/retroarch");
         retroarch.core_path = Some(PathBuf::from("/cores/pcsx2.so"));
         retroarch.prefix_path = None;
-        let template = vec![
-            "-L".to_owned(),
-            "{core}".to_owned(),
-            "{rom}".to_owned(),
-        ];
+        let template = vec!["-L".to_owned(), "{core}".to_owned(), "{rom}".to_owned()];
         let binding = RunnerBinding::emulator(&retroarch, &template);
 
         let plan = resolve(&rom_game(), &config(), Some(binding), &linux_host()).unwrap();
@@ -467,7 +483,13 @@ mod tests {
         config.use_gamemode = true;
         config.use_mangohud = true;
         config.use_gamescope = true;
-        config.gamescope_args = vec!["-W".into(), "2560".into(), "-H".into(), "1440".into(), "-f".into()];
+        config.gamescope_args = vec![
+            "-W".into(),
+            "2560".into(),
+            "-H".into(),
+            "1440".into(),
+            "-f".into(),
+        ];
 
         let plan = resolve(&game(TargetPlatform::Native), &config, None, &linux_host()).unwrap();
         assert_eq!(
@@ -495,7 +517,13 @@ mod tests {
         config.use_mangohud = true;
         config.use_gamescope = true;
 
-        let plan = resolve(&game(TargetPlatform::Native), &config, None, &windows_host()).unwrap();
+        let plan = resolve(
+            &game(TargetPlatform::Native),
+            &config,
+            None,
+            &windows_host(),
+        )
+        .unwrap();
         assert_eq!(plan.argv, vec!["/games/Hades.exe", "--flag"]);
     }
 
@@ -541,7 +569,13 @@ mod tests {
     fn config_arguments_override_game_arguments() {
         let mut config = config();
         config.arguments = vec!["-windowed".into()];
-        let plan = resolve(&game(TargetPlatform::Native), &config, None, &windows_host()).unwrap();
+        let plan = resolve(
+            &game(TargetPlatform::Native),
+            &config,
+            None,
+            &windows_host(),
+        )
+        .unwrap();
         assert_eq!(plan.argv, vec!["/games/Hades.exe", "-windowed"]);
     }
 
@@ -550,8 +584,13 @@ mod tests {
         let mut wine = runner("wine", RunnerKind::Wine, "/usr/bin/wine");
         wine.executable_path = None;
         let binding = RunnerBinding::emulator(&wine, &[]);
-        let error = resolve(&game(TargetPlatform::Windows), &config(), Some(binding), &linux_host())
-            .unwrap_err();
+        let error = resolve(
+            &game(TargetPlatform::Windows),
+            &config(),
+            Some(binding),
+            &linux_host(),
+        )
+        .unwrap_err();
         assert_eq!(error, PlanError::RunnerHasNoExecutable("wine"));
     }
 }
